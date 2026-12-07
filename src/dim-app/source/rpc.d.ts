@@ -31,13 +31,22 @@ export interface CallOptions {
 }
 /** `{ instance, method, key }` of "<instance>.<method>" (key: `dimos/rpc/<instance>/<method>`, for an RPC address) */
 export declare function rpcName(name: string): { instance: string; method: string; key: string }
-/** "Coordinator": the one RPC address that doesn't change between runs */
+/** "Coordinator": a plain run's Coordinator, the one RPC address that doesn't change between runs */
 export declare const COORDINATOR: "Coordinator"
-/** whether `instance` is already an RPC address (the Coordinator, or `runs/<hex>/modules/...`) */
+/** where Coordinators answer list_modules: a plain run's, and a hosted run's per Host */
+export declare const LIST_MODULES_KEYS: string[]
+/** whether `instance` is already an RPC address (a Coordinator, or `runs/...`) */
 export declare function isRpcAddress(instance: string): boolean
+/** whether `address` is a Coordinator's: "Coordinator" or `runs/<run>/hosts/<host>/coordinator` */
+export declare function isCoordinatorAddress(address: string): boolean
 /** Coordinator.list_modules' ModuleDescriptor: [class_name, qualified_path, rpc_names, rpc_name, instance_name] */
 export type ModuleDescriptor = [string, string, string[], string, string]
-/** the RPC address of the instance named `instance` (else the one instance of that class); undefined when none is */
+/** every Coordinator's list_modules (a plain run's first, then hosted Hosts by address); no_answer when none answers */
+export declare function listModules(
+    client: unknown,
+    options: { timeoutMs?: number; decodeMsg: (type: string, bytes: Uint8Array, ref: string) => unknown },
+): Promise<ModuleDescriptor[]>
+/** the RPC address of the first instance named `instance` (else the one instance of that class); undefined when none is */
 export declare function moduleAddress(descriptors: ModuleDescriptor[] | null, instance: string): string | undefined
 /** `dimos.msgs.<pkg>.<Type>:<Type>` for "<pkg>.<Type>" */
 export declare function msgRef(type: string): string
