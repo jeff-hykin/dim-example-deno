@@ -204,15 +204,14 @@ createRoot(document.getElementById("root")!).render(
 
 `src/sections/Rpcs.tsx` lists the running blueprint's RPCs (`GET /gateways/dimos/active/modules`:
 docs, params, skills) and calls one only on a click (an RPC can move the robot), with dim-app's
-`dim.call("<address>.<method>", kwargs)`: a zenoh query on `dimos/rpc/<address>/<method>`, as
-modules call each other, with messages converted by the method's signature. An instance's address
-(`runs/<hex>/modules/arm`) isn't in the gateway's listing: the run's Coordinator gives it.
+`dim.call("<instance name>.<method>", kwargs)`: a zenoh query, as modules call each other, with
+messages converted by the method's signature. dim-app finds the instance's address
+(`dimos/rpc/runs/<hex>/modules/<instance name>`, new each run) by asking the run's Coordinator.
 
 ```ts
-// [class, qualified path, RPC names, address, instance name] per instance; the gateway's id is the
-// name lowercased (a namespaced one's with `/` as `:`)
-const instances = await dim.call<Instance[]>("Coordinator.list_modules");
-const status = await dim.call(`${address}.status`); // rejects with a DimRpcError
+// the instance name: a namespaced id `robot0:arm` is `robot0/arm`, an un-namespaced one is its class
+const instanceName = (m: Module) => (m.id.includes(":") ? m.id.replaceAll(":", "/") : m.class);
+const status = await dim.call(`${instanceName(module)}.status`); // rejects with a DimRpcError
 ```
 
 ## What the page may do on zenoh: `dimos.yaml` (spec v1.2)
@@ -230,7 +229,7 @@ zenoh:
       key_exprs: ["dimos/**/geometry_msgs.PoseStamped"]
       permission: allow
     - id: rpc
-      messages: [query, reply] # dim.call(): any module's RPCs, since the picker lists them all
+      messages: [query, reply] # dim.call(): every run serves its RPCs under a random hex, so all of dimos/rpc/**
       key_exprs: ["dimos/rpc/**"]
       permission: allow
   write:

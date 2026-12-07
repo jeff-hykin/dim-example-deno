@@ -29,8 +29,16 @@ export interface CallOptions {
     /** default 30000; the gateway caps it at 60000 */
     timeoutMs?: number
 }
-/** `{ instance, method, key }` of "<instance id>.<method>" (key: `dimos/rpc/<instance id>/<method>`) */
+/** `{ instance, method, key }` of "<instance>.<method>" (key: `dimos/rpc/<instance>/<method>`, for an RPC address) */
 export declare function rpcName(name: string): { instance: string; method: string; key: string }
+/** "Coordinator": the one RPC address that doesn't change between runs */
+export declare const COORDINATOR: "Coordinator"
+/** whether `instance` is already an RPC address (the Coordinator, or `runs/<hex>/modules/...`) */
+export declare function isRpcAddress(instance: string): boolean
+/** Coordinator.list_modules' ModuleDescriptor: [class_name, qualified_path, rpc_names, rpc_name, instance_name] */
+export type ModuleDescriptor = [string, string, string[], string, string]
+/** the RPC address of the instance named `instance` (else the one instance of that class); undefined when none is */
+export declare function moduleAddress(descriptors: ModuleDescriptor[] | null, instance: string): string | undefined
 /** `dimos.msgs.<pkg>.<Type>:<Type>` for "<pkg>.<Type>" */
 export declare function msgRef(type: string): string
 export declare function msgTypeOfRef(ref: string): string

@@ -97,6 +97,7 @@ export class DimApp {
     ): DimSubscription
     publish(topic: string, type: string | MsgType, value: unknown): Promise<void>
     publisher(topic: string, type: string | MsgType, options?: Record<string, unknown>): Promise<DimPublisher>
-    /** call a module's @rpc method ("<instance id>.<method>", e.g. "fleet/robot0/navigator.plan") over zenoh; rejects with a DimRpcError */
+    /** call a module's @rpc method ("<instance name>.<method>", e.g. "fleet/robot0/navigator.plan") over zenoh, at the
+     * address the run's Coordinator.list_modules gives it; rejects with a DimRpcError */
     call<T = unknown>(name: string, args?: unknown[] | Record<string, unknown>, options?: CallOptions): Promise<T>
 }

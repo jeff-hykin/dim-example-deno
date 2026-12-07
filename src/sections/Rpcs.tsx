@@ -1,4 +1,4 @@
-// 8: RPCs (dimos.yaml: @dimos-gateway GET /active/modules lists them, zenoh `dimos/rpc/**` finds and calls them);
+// 8: RPCs (dimos.yaml: @dimos-gateway GET /active/modules lists them, zenoh `dimos/rpc/**` calls them);
 // listing is safe, calling only on a click
 import { useEffect, useState } from "react";
 import type { DimApp } from "../dim.ts";
@@ -8,23 +8,18 @@ import { Output, type Result, Section } from "./Section.tsx";
 
 /** GET /gateways/dimos/active/modules: each running instance and its RPCs (skills have skill: true) */
 interface Modules {
-  modules: {
-    id: string;
-    rpcs: { name: string; doc: string; params: { name: string }[] | null; skill: boolean | null }[];
-  }[];
+  modules: Module[];
 }
-type Rpc = Modules["modules"][number]["rpcs"][number] & { rpc: string; call: string };
-/** Coordinator.list_modules: [class, qualified path, RPC names, address, instance name] per instance */
-type Instance = [string, string, string[], string, string];
+interface Module {
+  id: string;
+  class: string;
+  rpcs: { name: string; doc: string; params: { name: string }[] | null; skill: boolean | null }[];
+}
+type Rpc = Module["rpcs"][number] & { rpc: string; call: string };
 
-/** Each running instance's RPC address (it serves `dimos/rpc/<address>/<method>`), by the gateway's id for it. */
-async function rpcAddresses(dim: DimApp): Promise<Map<string, string>> {
-  const instances = await dim.call<Instance[]>("Coordinator.list_modules");
-  // the gateway's id: a namespaced instance's name with `/` as `:`, else its name lowercased
-  const gatewayId = (name: string) =>
-    name.includes("/") ? name.replaceAll("/", ":") : name.toLowerCase();
-  return new Map(instances.map(([, , , address, name]) => [gatewayId(name || address), address]));
-}
+/** A listed instance's name for dim.call(): the gateway's id `robot0:go2connection` is `robot0/go2connection`; an un-namespaced one's is its class. */
+const instanceName = (module: Module) =>
+  module.id.includes(":") ? module.id.replaceAll(":", "/") : module.class;
 
 export function Rpcs({ dim }: { dim: DimApp }) {
   const [rpcs, setRpcs] = useState<Rpc[]>([]);
@@ -33,14 +28,14 @@ export function Rpcs({ dim }: { dim: DimApp }) {
   const [args, setArgs] = useState("{}");
   const [result, setResult] = useState<Result>(undefined);
   useEffect(() => {
-    Promise.all([json<Modules>("../../gateways/dimos/active/modules"), rpcAddresses(dim)]).then(
-      ([{ modules }, addresses]) => {
+    json<Modules>("../../gateways/dimos/active/modules").then(
+      ({ modules }) => {
         // `rpc` (module.name) names one in the picker, `call` is what dim.call() takes
-        const all = modules.flatMap(({ id, rpcs }) =>
-          rpcs.map((rpc) => ({
+        const all = modules.flatMap((module) =>
+          module.rpcs.map((rpc) => ({
             ...rpc,
-            rpc: `${id}.${rpc.name}`,
-            call: `${addresses.get(id)}.${rpc.name}`,
+            rpc: `${module.id}.${rpc.name}`,
+            call: `${instanceName(module)}.${rpc.name}`,
           }))
         );
         setRpcs(all);
@@ -59,7 +54,7 @@ export function Rpcs({ dim }: { dim: DimApp }) {
   return (
     <Section
       title="8 · Call an RPC"
-      note="`GET /gateways/dimos/active/modules` lists the running blueprint's modules and their RPCs (skills have skill: true); `dim.call('<address>.<method>', kwargs)` calls one over zenoh as modules call each other, at the address the run's `Coordinator.list_modules` gives (only when you click: an RPC can move the robot)"
+      note="`GET /gateways/dimos/active/modules` lists the running blueprint's modules and their RPCs (skills have skill: true); `dim.call('<instance name>.<method>', kwargs)` calls one over zenoh as modules call each other (only when you click: an RPC can move the robot)"
     >
       <Row wrap>
         <Select
