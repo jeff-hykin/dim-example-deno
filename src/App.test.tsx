@@ -6,6 +6,8 @@ import { Point, Pose, PoseStamped, Twist } from "@dimos/msgs/geometry_msgs";
 import { App } from "./App.tsx";
 import { DimApp } from "./dim.ts";
 import { msgsStandIn } from "./msgs_stand_in.ts";
+// @ts-types="./dim-app/source/rpc.d.ts"
+import { encodeCbor } from "./dim-app/source/rpc.js";
 import { AppProvider } from "./ui.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -17,6 +19,10 @@ function fakeDim() {
   const subscribers = new Map<string, (message: Message) => void>();
   const puts: Uint8Array[] = [];
   const deadmen = new Map<string, Uint8Array>();
+  const queries: string[] = [];
+  const reply = (
+    value: unknown,
+  ) => [{ key: "", bytes: encodeCbor(value, () => new Uint8Array()), encoding: "" }];
   const client = {
     state: "connected",
     options: { heartbeatHz: 5 },
@@ -32,6 +38,16 @@ function fakeDim() {
       clearDeadman: () => Promise.resolve(void deadmen.delete(key)),
       close: () => {},
     }),
+    // a run's RPCs: the Coordinator lists robot0/arm at its address, which answers "stopped"
+    get: (key: string) => {
+      queries.push(key);
+      if (key === "dimos/rpc/Coordinator/list_modules") {
+        return Promise.resolve(
+          reply([["Arm", "x.Arm", ["stop"], "runs/ab12/modules/robot0/arm", "robot0/arm"]]),
+        );
+      }
+      return Promise.resolve(reply(key.endsWith("/get_rpc_signatures") ? [] : "stopped"));
+    },
     close: () => {},
   };
   const discovery = { namespace: "ns", zenohGatewayUrl: "/zenoh-gateway" };
@@ -42,7 +58,7 @@ function fakeDim() {
     fetch: () => Promise.resolve(new Response(JSON.stringify(discovery))),
     connect: () => Promise.resolve(client),
   });
-  return { dim, subscribers, puts, deadmen };
+  return { dim, subscribers, puts, deadmen, queries };
 }
 
 const answers: Record<string, unknown> = {
@@ -54,6 +70,13 @@ const answers: Record<string, unknown> = {
   "../../apps/dim-controller/api/status": { ok: true },
   "api/hello": { shape: "Deno", notes: 1 },
   "api/internal/notes": { notes: ["first note"] },
+  "../../gateways/dimos/active/modules": {
+    modules: [{
+      id: "robot0:arm",
+      class: "Arm",
+      rpcs: [{ name: "stop", doc: "", params: [], skill: false }],
+    }],
+  },
 };
 
 describe("App", () => {
@@ -149,5 +172,24 @@ describe("App", () => {
     const count = fake.puts.length;
     await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
     expect(fake.puts.length).toBe(count);
+  });
+
+  it("calls a listed RPC by its instance name on a click, at the address the run's Coordinator gives", async () => {
+    const fake = fakeDim();
+    await render(fake);
+    expect(fake.queries).toEqual([]); // listing calls nothing
+    const call = [...container.querySelectorAll("button")].find((button) =>
+      button.textContent === "Call"
+    )!;
+    await act(async () => {
+      call.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(fake.queries).toEqual([
+      "dimos/rpc/Coordinator/list_modules",
+      "dimos/rpc/runs/ab12/modules/robot0/arm/get_rpc_signatures",
+      "dimos/rpc/runs/ab12/modules/robot0/arm/stop",
+    ]);
+    expect(container.textContent).toContain("stopped");
   });
 });
