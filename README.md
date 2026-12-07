@@ -200,6 +200,21 @@ createRoot(document.getElementById("root")!).render(
 </Section>;
 ```
 
+## On the page: call an RPC
+
+`src/sections/Rpcs.tsx` lists the running blueprint's RPCs (`GET /gateways/dimos/active/modules`:
+docs, params, skills) and calls one only on a click (an RPC can move the robot), with dim-app's
+`dim.call("<address>.<method>", kwargs)`: a zenoh query on `dimos/rpc/<address>/<method>`, as
+modules call each other, with messages converted by the method's signature. An instance's address
+(`runs/<hex>/modules/arm`) isn't in the gateway's listing: the run's Coordinator gives it.
+
+```ts
+// [class, qualified path, RPC names, address, instance name] per instance; the gateway's id is the
+// name lowercased (a namespaced one's with `/` as `:`)
+const instances = await dim.call<Instance[]>("Coordinator.list_modules");
+const status = await dim.call(`${address}.status`); // rejects with a DimRpcError
+```
+
 ## What the page may do on zenoh: `dimos.yaml` (spec v1.2)
 
 Desktop's zenoh-gateway refuses anything the page does on zenoh that `zenoh:` doesn't allow (zenoh's
@@ -213,6 +228,10 @@ zenoh:
     - id: odom
       messages: [declare_subscriber, put] # subscribe, and receive its samples
       key_exprs: ["dimos/**/geometry_msgs.PoseStamped"]
+      permission: allow
+    - id: rpc
+      messages: [query, reply] # dim.call(): any module's RPCs, since the picker lists them all
+      key_exprs: ["dimos/rpc/**"]
       permission: allow
   write:
     - id: drive

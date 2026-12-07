@@ -6,6 +6,7 @@ uses:
     "@dimos-gateway":
         - GET /active
         - GET /msgs.js
+        - GET /active/modules
     "@desktop-gateway":
         # spec v1.5: the values this app needs of Desktop's environment, keyed per value of DIMOS_APP rather
         # than per variable (every app gets DIMOS_APP, so naming the variable says nothing). `app check`
@@ -29,6 +30,10 @@ zenoh:
         - id: odom
           messages: [declare_subscriber, put] # subscribe, and receive its samples
           key_exprs: ["dimos/**/geometry_msgs.PoseStamped"]
+          permission: allow
+        - id: rpc
+          messages: [query, reply] # Call an RPC: any module's RPCs, since the picker lists them all
+          key_exprs: ["dimos/rpc/**"]
           permission: allow
     write:
         - id: drive

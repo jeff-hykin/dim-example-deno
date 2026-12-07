@@ -3,6 +3,7 @@ import type { DimApp } from "./dim.ts";
 import { Drive, Odom } from "./sections/Topics.tsx";
 import { Gateway, OtherApp, TalkToDesktop } from "./sections/Calls.tsx";
 import { OwnServer } from "./sections/OwnServer.tsx";
+import { Rpcs } from "./sections/Rpcs.tsx";
 import { ZeroCopy } from "./sections/ZeroCopy.tsx";
 import { Column, Heading, Text } from "./ui.ts";
 
@@ -45,6 +46,7 @@ export function App({ dim }: { dim: DimApp }) {
       <TalkToDesktop />
       <OwnServer />
       <ZeroCopy />
+      <Rpcs dim={dim} />
     </Column>
   );
 }

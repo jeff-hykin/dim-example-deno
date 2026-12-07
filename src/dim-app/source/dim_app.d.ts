@@ -1,6 +1,7 @@
 // Types for dim_app.js
 import type { AppZenoh, GetZenohOptions, SubscribeOptions } from "./zenoh.d.ts"
 import type { RosCodec, RosDistro } from "./ros.d.ts"
+import type { CallOptions } from "./rpc.d.ts"
 
 /** The codec module the dimos gateway serves (GET /msgs.js); see its msgs.ts for the per-message types. */
 export interface MsgsModule {
@@ -96,4 +97,6 @@ export class DimApp {
     ): DimSubscription
     publish(topic: string, type: string | MsgType, value: unknown): Promise<void>
     publisher(topic: string, type: string | MsgType, options?: Record<string, unknown>): Promise<DimPublisher>
+    /** call a module's @rpc method ("<instance id>.<method>", e.g. "fleet/robot0/navigator.plan") over zenoh; rejects with a DimRpcError */
+    call<T = unknown>(name: string, args?: unknown[] | Record<string, unknown>, options?: CallOptions): Promise<T>
 }

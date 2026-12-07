@@ -19,13 +19,13 @@ export function Section(
   );
 }
 
-/** A value as pretty JSON, or "✗ <message>" for an error. */
+/** A value as pretty JSON, or "✗ <message>" for an error (an RPC's int past 2^53 is a bigint: as text). */
 export function Output({ value }: { value: Result }) {
   const code = value === undefined
     ? "…"
     : value instanceof Error
     ? `✗ ${value.message}`
-    : JSON.stringify(value, null, 2);
+    : JSON.stringify(value, (_, v) => typeof v === "bigint" ? String(v) : v, 2);
   return <CodeBlock code={code} language="json" maxHeight={160} />;
 }
 
