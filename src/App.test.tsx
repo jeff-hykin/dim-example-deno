@@ -41,6 +41,9 @@ function fakeDim() {
     // a run's RPCs: the Coordinator lists robot0/arm at its address, which answers "stopped"
     get: (key: string) => {
       queries.push(key);
+      if (key === "dimos/rpc/runs/*/hosts/*/coordinator/list_modules") {
+        return Promise.resolve([]); // no hosted runs
+      }
       if (key === "dimos/rpc/Coordinator/list_modules") {
         return Promise.resolve(
           reply([["Arm", "x.Arm", ["stop"], "runs/ab12/modules/robot0/arm", "robot0/arm"]]),
@@ -187,6 +190,7 @@ describe("App", () => {
     });
     expect(fake.queries).toEqual([
       "dimos/rpc/Coordinator/list_modules",
+      "dimos/rpc/runs/*/hosts/*/coordinator/list_modules",
       "dimos/rpc/runs/ab12/modules/robot0/arm/get_rpc_signatures",
       "dimos/rpc/runs/ab12/modules/robot0/arm/stop",
     ]);
